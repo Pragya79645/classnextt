@@ -88,13 +88,19 @@ export default function TeacherDashboard() {
       toast({ variant: 'destructive', title: 'No Content', description: 'Please upload and extract a PDF first.' });
       return;
     }
+    // Limit content length to avoid backend errors (e.g., 8000 chars)
+    const trimmedContent = extractedText.length > 8000 ? extractedText.slice(0, 8000) : extractedText;
     setIsLoading(prev => ({ ...prev, quiz: true }));
     try {
-      const result = await generateQuizzes({ content: extractedText, numQuestions: 5 });
+      const result = await generateQuizzes({ content: trimmedContent, numQuestions: 5 });
       setQuizzes(result);
       toast({ title: 'Success', description: 'Quiz generated successfully.' });
-    } catch (error) {
-      toast({ variant: 'destructive', title: 'Error', description: 'Failed to generate quiz.' });
+    } catch (error: any) {
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: error?.message || 'Failed to generate quiz. Please try with a shorter PDF or check your connection.'
+      });
     } finally {
       setIsLoading(prev => ({ ...prev, quiz: false }));
     }
@@ -143,7 +149,23 @@ export default function TeacherDashboard() {
                 {extractedText && (
                   <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-4">
                     <h3 className="text-lg font-semibold flex items-center"><FileText className="mr-2 h-5 w-5" />Extracted Content</h3>
-                    <Textarea value={extractedText} readOnly rows={10} className="font-code text-xs bg-muted/50" />
+                    <div className="relative w-full p-2 bg-background rounded-md border">
+                      <div style={{ overflowX: 'auto', overflowY: 'visible', width: '100%' }}>
+                        <Textarea
+                          value={extractedText}
+                          readOnly
+                          rows={20}
+                          className="font-code text-xs bg-muted/50 resize-y max-h-[400px] min-h-[120px] w-full"
+                          style={{ whiteSpace: 'pre', wordBreak: 'break-word', minWidth: '600px' }}
+                        />
+                      </div>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="absolute top-2 right-2 z-10"
+                        onClick={() => navigator.clipboard.writeText(extractedText)}
+                      >Copy</Button>
+                    </div>
                     <div className="flex flex-wrap gap-4">
                       <Button onClick={handleSummarize} disabled={isLoading.summary}>
                         {isLoading.summary ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <BrainCircuit className="mr-2 h-4 w-4" />}

@@ -17,6 +17,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Eye, EyeOff, Loader2 } from 'lucide-react';
+import { useRouter } from 'next/router';
 
 const formSchema = z.object({
   name: z.string().min(2, { message: 'Name must be at least 2 characters.' }),
@@ -29,6 +30,7 @@ export default function SignupPage() {
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const { toast } = useToast();
+  const router = useRouter();
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -45,9 +47,9 @@ export default function SignupPage() {
     try {
       const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
       const user = userCredential.user;
-      
+
       await updateProfile(user, { displayName: values.name });
-      
+
       await setDoc(doc(db, 'users', user.uid), {
         uid: user.uid,
         name: values.name,
@@ -60,6 +62,9 @@ export default function SignupPage() {
         title: 'Account Created!',
         description: "You've been signed up successfully.",
       });
+
+      // Redirect to dashboard after successful signup
+      router.push(`/dashboard/${values.role}`);
 
     } catch (error: any) {
       toast({
